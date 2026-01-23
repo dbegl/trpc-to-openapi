@@ -224,8 +224,20 @@ export const createOpenApiNodeHttpHandler = <
 
       const statusCode = meta?.status ?? TRPC_ERROR_CODE_HTTP_STATUS[error.code] ?? 500;
       const headers = meta?.headers ?? {};
+
+      // Extract custom public properties from the error instance
+      // This allows TRPCError subclasses to add fields like statusCode, targetUrl, actionText, etc.
+      const customErrorFields: Record<string, unknown> = {};
+      const errorAsRecord = error as unknown as Record<string, unknown>;
+      for (const key of Object.keys(error)) {
+        if (key !== 'cause' && key !== 'stack' && key !== 'name' && key !== 'message' && key !== 'code') {
+          customErrorFields[key] = errorAsRecord[key];
+        }
+      }
+
       const body: OpenApiErrorResponse = {
         ...errorShape, // Pass the error through
+        ...customErrorFields, // Spread custom fields from TRPCError subclasses
         message: isInputValidationError
           ? 'Input validation failed'
           : (errorShape?.message ?? error.message ?? 'An error occurred'),
