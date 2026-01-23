@@ -173,6 +173,126 @@ describe('custom error fields', () => {
     }
   });
 
+  test('custom fields from TRPCError subclass appear in response', async () => {
+    // Define a custom error class with additional fields
+    class AppError extends TRPCError {
+      public errorId: string;
+      public statusCode: number;
+      public targetUrl?: string;
+
+      constructor(opts: {
+        code: typeof TRPCError.prototype.code;
+        message: string;
+        errorId: string;
+        statusCode: number;
+        targetUrl?: string;
+      }) {
+        super({ code: opts.code, message: opts.message });
+        this.errorId = opts.errorId;
+        this.statusCode = opts.statusCode;
+        this.targetUrl = opts.targetUrl;
+      }
+    }
+
+    const t = initTRPC.meta<OpenApiMeta>().context<any>().create();
+
+    const appRouter = t.router({
+      custom: t.procedure
+        .meta({ openapi: { method: 'GET', path: '/custom' } })
+        .input(z.void())
+        .output(z.object({ success: z.boolean() }))
+        .query(() => {
+          throw new AppError({
+            code: 'BAD_REQUEST',
+            message: 'Custom error with fields',
+            errorId: 'err_subclass_123',
+            statusCode: 422,
+            targetUrl: '/redirect-here',
+          });
+        }),
+    });
+
+    const { url, close } = createHttpServerWithRouter({ router: appRouter });
+
+    try {
+      const res = await fetch(`${url}/custom`, { method: 'GET' });
+      const body = (await res.json()) as any;
+
+      expect(res.status).toBe(400);
+      expect(body.code).toBe('BAD_REQUEST');
+      expect(body.message).toBe('Custom error with fields');
+
+      // Custom fields from TRPCError subclass should be present
+      expect(body.errorId).toBe('err_subclass_123');
+      expect(body.statusCode).toBe(422);
+      expect(body.targetUrl).toBe('/redirect-here');
+
+      // Sensitive fields should NOT be present
+      expect(body.stack).toBeUndefined();
+      expect(body.cause).toBeUndefined();
+      expect(body.name).toBeUndefined();
+    } finally {
+      close();
+    }
+  });
+
+  test('TRPCError subclass fields combined with errorFormatter fields', async () => {
+    class AppError extends TRPCError {
+      public errorId: string;
+
+      constructor(opts: { code: typeof TRPCError.prototype.code; message: string; errorId: string }) {
+        super({ code: opts.code, message: opts.message });
+        this.errorId = opts.errorId;
+      }
+    }
+
+    const t = initTRPC
+      .meta<OpenApiMeta>()
+      .context<any>()
+      .create({
+        errorFormatter: ({ shape }) => ({
+          ...shape,
+          data: {
+            ...shape.data,
+            fromFormatter: 'formatter-value',
+          },
+        }),
+      });
+
+    const appRouter = t.router({
+      combined: t.procedure
+        .meta({ openapi: { method: 'GET', path: '/combined' } })
+        .input(z.void())
+        .output(z.object({ success: z.boolean() }))
+        .query(() => {
+          throw new AppError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: 'Combined error',
+            errorId: 'err_combined_456',
+          });
+        }),
+    });
+
+    const { url, close } = createHttpServerWithRouter({ router: appRouter });
+
+    try {
+      const res = await fetch(`${url}/combined`, { method: 'GET' });
+      const body = (await res.json()) as any;
+
+      expect(res.status).toBe(500);
+      expect(body.code).toBe('INTERNAL_SERVER_ERROR');
+      expect(body.message).toBe('Combined error');
+
+      // Field from TRPCError subclass
+      expect(body.errorId).toBe('err_combined_456');
+
+      // Field from errorFormatter
+      expect(body.data.fromFormatter).toBe('formatter-value');
+    } finally {
+      close();
+    }
+  });
+
   test('standard error fields are always present', async () => {
     const t = initTRPC.meta<OpenApiMeta>().context<any>().create();
 
