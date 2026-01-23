@@ -1,8 +1,8 @@
 {
-  "name": "trpc-to-openapi",
+  "name": "@dbegl/trpc-to-openapi",
   "version": "3.1.0",
-  "description": "tRPC OpenAPI",
-  "author": "mcampa",
+  "description": "tRPC OpenAPI - fork with custom error fields support",
+  "author": "dbegl",
   "private": false,
   "license": "MIT",
   "keywords": [
@@ -10,9 +10,9 @@
     "openapi",
     "swagger"
   ],
-  "homepage": "https://github.com/mcampa/trpc-to-openapi",
-  "repository": "github:mcampa/trpc-to-openapi",
-  "bugs": "https://github.com/mcampa/trpc-to-openapi/issues",
+  "homepage": "https://github.com/dbegl/trpc-to-openapi",
+  "repository": "github:dbegl/trpc-to-openapi",
+  "bugs": "https://github.com/dbegl/trpc-to-openapi/issues",
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.mjs",
   "typings": "dist/cjs/index.d.ts",
