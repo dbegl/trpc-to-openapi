@@ -64,11 +64,11 @@ export type OpenApiRouter = Router<
 
 export type OpenApiSuccessResponse<D = any> = D;
 
-export interface OpenApiErrorResponse {
+export type OpenApiErrorResponse = {
   message: string;
   code: TRPC_ERROR_CODE_KEY;
   issues?: $ZodIssue[];
-}
+} & Record<string, any>; // Allows custom error fields to flow through
 
 export type OpenApiResponse<D = any> = OpenApiSuccessResponse<D> | OpenApiErrorResponse;
 
