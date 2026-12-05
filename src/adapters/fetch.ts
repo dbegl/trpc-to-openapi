@@ -3,15 +3,19 @@ import { FetchHandlerOptions } from '@trpc/server/adapters/fetch';
 import { IncomingMessage, ServerResponse } from 'http';
 
 import { OpenApiRouter } from '../types';
-import { createOpenApiNodeHttpHandler } from './node-http';
+import { CreateOpenApiNodeHttpHandlerOptions, createOpenApiNodeHttpHandler } from './node-http';
 
 export type CreateOpenApiFetchHandlerOptions<TRouter extends OpenApiRouter> = Omit<
   FetchHandlerOptions<TRouter>,
   'batching'
-> & {
-  req: Request;
-  endpoint: `/${string}`;
-};
+> &
+  Pick<
+    CreateOpenApiNodeHttpHandlerOptions<TRouter, IncomingMessage, ServerResponse>,
+    'validateRouter'
+  > & {
+    req: Request;
+    endpoint: `/${string}`;
+  };
 
 const getUrlEncodedBody = async (req: Request) => {
   const params = new URLSearchParams(await req.text());

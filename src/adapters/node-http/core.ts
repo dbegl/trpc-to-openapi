@@ -40,7 +40,10 @@ export type CreateOpenApiNodeHttpHandlerOptions<
 > = Pick<
   NodeHTTPHandlerOptions<TRouter, TRequest, TResponse>,
   'router' | 'createContext' | 'responseMeta' | 'onError' | 'maxBodySize'
->;
+> & {
+  /** Validate OpenAPI routes when creating the handler. Defaults to true outside production. */
+  validateRouter?: boolean;
+};
 
 export type OpenApiNextFunction = () => void;
 
@@ -53,8 +56,7 @@ export const createOpenApiNodeHttpHandler = <
 ) => {
   const router = Object.assign({}, opts.router);
 
-  // Validate router
-  if (process.env.NODE_ENV !== 'production') {
+  if (opts.validateRouter ?? process.env.NODE_ENV !== 'production') {
     generateOpenApiDocument(router, { title: '', version: '', baseUrl: '' });
   }
 
