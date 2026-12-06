@@ -102,6 +102,33 @@ describe('next adapter', () => {
     clearMocks();
   });
 
+  describe('router validation', () => {
+    const procedure = t.procedure
+      .meta({ openapi: { method: 'GET', path: '/duplicate' } })
+      .output(z.string())
+      .query(() => 'duplicate');
+    const router = t.router({ first: procedure, second: procedure });
+
+    test.each<[NodeJS.ProcessEnv['NODE_ENV'], boolean | undefined, boolean]>([
+      ['development', undefined, true],
+      ['development', false, false],
+      ['production', undefined, false],
+      ['production', true, true],
+    ])('in %s with validateRouter=%s, validates=%s', (nodeEnv, validateRouter, validates) => {
+      const env = jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: nodeEnv });
+      try {
+        const createHandler = () => createOpenApiNextHandler({ router, validateRouter });
+        if (validates) {
+          expect(createHandler).toThrow('Duplicate procedure defined for route GET /duplicate');
+        } else {
+          expect(createHandler()).toEqual(expect.any(Function));
+        }
+      } finally {
+        env.restore();
+      }
+    });
+  });
+
   test('with valid routes', async () => {
     const appRouter = t.router({
       sayHelloQuery: t.procedure
